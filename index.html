@@ -54,6 +54,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 .tools{display:flex;align-items:center;gap:8px}
 .snd{display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(255,255,255,.32);border-radius:12px;background:rgba(255,255,255,.08);color:#fff;padding:0}
 .snd[aria-pressed=false]{color:rgba(255,255,255,.5);border-style:dashed}.snd:active{transform:scale(.94)}.snd .i{width:20px;height:20px}
+.mrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin-top:8px}
+.mt{display:flex;align-items:center;gap:10px;min-height:52px;border:2px solid var(--ln);background:#fff;border-radius:14px;padding:6px 12px;font-weight:700;font-size:15px;text-align:left;box-shadow:0 3px 0 var(--ln);transition:transform .05s}
+.mt:active{transform:translateY(3px);box-shadow:none}
+.mt b{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;color:#fff;font:700 15px/1 "Mont",sans-serif;flex:none}
 /* ----- ticket body ----- */
 main{position:relative;flex:1;display:flex;flex-direction:column;background:var(--bg);--c:#4d8dff}
 main:before{content:"";position:absolute;left:0;right:0;top:-1px;height:10px;z-index:2;background:radial-gradient(circle at 10px 0,var(--ink) 0 6px,transparent 6.5px) 0 0/20px 10px repeat-x}
@@ -173,7 +177,7 @@ var STAGE={q:0,access:0,create:0,dl:1,tg:2,confirm:3};
 var SAY={
  home:'ဝန်ဆောင်မှု စတင်ရန် အောက်ခြေက အစိမ်းရောင်ခလုတ်ကို နှိပ်ပါ',
  q:'အစိမ်းရောင် (ရှိပါသည်) သို့မဟုတ် လိမ္မော်ရောင် (မရှိသေးပါ) ကို နှိပ်ပါ',
- access:'အဆင့်များအတိုင်း ဆောင်ရွက်ပြီး အစိမ်းရောင်ခလုတ်ကို နှိပ်ပါ',
+ access:'အပြာရောင်ခလုတ်ဖြင့် Email ထဲသို့ ဝင်ပါ။ ဝင်ပြီးလျှင် အစိမ်းရောင်ခလုတ်ကို နှိပ်ပါ',
  create:'အပြာရောင်ခလုတ်ဖြင့် Email ဖွင့်ပါ။ ပြီးလျှင် အစိမ်းရောင်ခလုတ်ကို နှိပ်ပါ',
  dl:'အပြာရောင်ခလုတ်ဖြင့် App ရယူပါ။ ပြီးလျှင် အစိမ်းရောင်ခလုတ်ကို နှိပ်ပါ',
  tg:'အပြာရောင်ခလုတ်ဖြင့် Telegram ဖွင့်ပါ။ JOIN လုပ်ပြီးလျှင် အစိမ်းရောင်ခလုတ်ကို နှိပ်ပါ',
@@ -269,11 +273,24 @@ var Snd=(function(){
 })();
 window.TMBSound={Engine:Engine,Snd:Snd};
 
+/* ---------- open the email app directly ---------- */
+window.TMBHooks={nav:function(u){location.href=u},web:function(u){window.open(u,'_blank','noopener')}};
+var AND=function(pkg,web){return 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package='+pkg+';S.browser_fallback_url='+encodeURIComponent(web)+';end'};
+var MAIL={
+ gmail:{ios:'googlegmail://',and:AND('com.google.android.gm','https://mail.google.com'),web:'https://mail.google.com'},
+ outlook:{ios:'ms-outlook://',and:AND('com.microsoft.office.outlook','https://outlook.live.com'),web:'https://outlook.live.com'},
+ yahoo:{ios:'ymail://',and:AND('com.yahoo.mobile.client.android.mail','https://mail.yahoo.com'),web:'https://mail.yahoo.com'},
+ apple:{ios:'message://',web:'https://www.icloud.com/mail'}};
+function openMail(k){var m=MAIL[k];if(!m)return;
+ if(iosDev&&m.ios){var hid=false,on=function(){if(document.visibilityState==='hidden')hid=true};document.addEventListener('visibilitychange',on);window.TMBHooks.nav(m.ios);
+  setTimeout(function(){document.removeEventListener('visibilitychange',on);if(!hid&&document.visibilityState==='visible')window.TMBHooks.nav(m.web)},1500)}
+ else if(/Android/i.test(navigator.userAgent)&&m.and)window.TMBHooks.nav(m.and);
+ else window.TMBHooks.web(m.web)}
 /* each screen: c = content, x = blue external action, n = green next action, b = show back */
 var V={
 home:function(){return {c:'<div class="center"><p class="tag" style="justify-content:center;--c:#c8f23a">'+greet()+'</p><h1>The Mountain Bank မှ<br>လေးစားစွာ ကြိုဆိုပါသည်</h1><p class="sub">Mobile Banking စတင်အသုံးပြုနိုင်ရေးအတွက် အဆင့်လိုက် ကူညီဆောင်ရွက်ပေးပါမည်။</p></div><h2>ဝန်ဆောင်မှု အစီအစဉ်</h2><ul class="rows plan">'+STAGES.map(function(x,i){return '<li><span class="n">'+MY[i+1]+'</span><span>'+x[1]+'<small>'+x[2]+'</small></span></li>'}).join('')+'</ul><div class="need">Smart phone တွင် ကိုယ်ပိုင် email စစ်ဆေးပြီး ရှိ မရှိကို အရင် ကြည့်ပါမည်။</div>',n:go('ဝန်ဆောင်မှု စတင်ရန်','go','q')}},
 q:function(){return {c:tag()+'<h1>လူကြီးမင်းတွင် ကိုယ်ပိုင် email ရှိပါသလား</h1><p class="sub">Mobile Banking အသုံးပြုရန် email လိုအပ်ပါသည်။</p><button class="choice yes" data-a="go" data-v="access"><span class="ic">'+ic('ck')+'</span><span><b>ရှိပါသည်</b><span>Email ထဲသို့ ဝင်ရောက်ရန် ဆက်လက်ကူညီပါမည်</span></span></button><button class="choice no" data-a="go" data-v="create"><span class="ic">'+ic('plus')+'</span><span><b>မရှိသေးပါ</b><span>Email အသစ် ဖွင့်ရန် ကူညီပါမည်</span></span></button>',b:1}},
-access:function(){var i=S.plat=='ios';return {c:tag()+'<h1>Email သို့ ဝင်ရောက်ထားပေးပါ</h1><p class="sub">လူကြီးမင်း အသုံးပြုသော ဖုန်းအမျိုးအစားကို ရွေးပါ။</p>'+seg()+steps([i?'Mail သို့မဟုတ် Gmail app ကို ဖွင့်ပါ':'Gmail app ကို ဖွင့်ပါ','ကိုယ်ပိုင် email ဖြင့် Sign in ဝင်ပါ','Inbox ပေါ်လာကြောင်း စစ်ဆေးပါ'])+'<div class="need">OTP ကုဒ် တောင်းခံရာတွင် ဘဏ်မှ ပေးပို့သော email မတွေ့ပါက <b>Spam/Junk</b> ကို စစ်ဆေးပါ။</div>'+faq([['Password မေ့နေပါသည်','Sign in စာမျက်နှာရှိ “Forgot password” ကို နှိပ်ပြီး ညွှန်ကြားချက်အတိုင်း ဆောင်ရွက်ပါ။'],['ကုဒ်က ဖုန်းနံပါတ်ဟောင်းသို့ ရောက်နေပါသည်','“Try another way” ကို ရွေးပါ။'],['Gmail app မရှိပါ',(i?'App Store':'Play Store')+' မှ Gmail ကို ထည့်သွင်းပါ။']]),x:ext('Browser တွင် email ဖွင့်ရန်','mail'),n:go('ဝင်ရောက်ပြီးပါပြီ','done','dl'),b:1}},
+access:function(){var tiles=[['outlook','Outlook / Hotmail','O','#0a64c8'],['yahoo','Yahoo Mail','Y','#6001d2']];if(iosDev)tiles.push(['apple','iPhone Mail','M','#2f6bff']);return {c:tag()+'<h1>Email သို့ ဝင်ရောက်ထားပေးပါ</h1><p class="sub">အပြာရောင်ခလုတ်ကို နှိပ်ပါ။ Gmail ထဲသို့ တန်းဝင်သွားပါမည်။</p>'+steps(['အပြာရောင်ခလုတ်ကို နှိပ်၍ Email ဖွင့်ပါ','ကိုယ်ပိုင် email ဖြင့် Sign in ဝင်ပါ','Inbox ပေါ်လာကြောင်း စစ်ဆေးပါ'])+'<h2>Gmail မဟုတ်ပါက</h2><div class="mrow">'+tiles.map(function(t){return '<button class="mt" data-a="mail" data-v="'+t[0]+'"><b style="background:'+t[3]+'">'+t[2]+'</b>'+t[1]+'</button>'}).join('')+'</div><div class="need">OTP ကုဒ် တောင်းခံရာတွင် ဘဏ်မှ ပေးပို့သော email မတွေ့ပါက <b>Spam/Junk</b> ကို စစ်ဆေးပါ။</div>'+faq([['Password မေ့နေပါသည်','Sign in စာမျက်နှာရှိ “Forgot password” ကို နှိပ်ပြီး ညွှန်ကြားချက်အတိုင်း ဆောင်ရွက်ပါ။'],['ကုဒ်က ဖုန်းနံပါတ်ဟောင်းသို့ ရောက်နေပါသည်','“Try another way” ကို ရွေးပါ။'],['Gmail app မရှိပါ',(iosDev?'App Store':'Play Store')+' မှ Gmail ကို ထည့်သွင်းပါ။ မရှိလျှင် ဘရောက်ဇာဖြင့် အလိုအလျောက် ဖွင့်ပေးပါမည်။']]),x:'<button class="bt open" data-a="mail" data-v="gmail"><span>Gmail ဖွင့်ရန်</span>'+ic('ext')+'</button>',n:go('ဝင်ရောက်ပြီးပါပြီ','done','dl'),b:1}},
 create:function(){return {c:tag()+'<h1>Email အသစ် ဖွင့်ပါမည်</h1><p class="sub">အောက်ပါအတိုင်း တစ်ဆင့်ချင်း ဆောင်ရွက်ပါ။</p>'+steps(['အပြာရောင် “Email ဖွင့်ရန်” ကို နှိပ်ပါ','အမည်နှင့် မွေးနေ့ ဖြည့်ပါ','Email အမည် ရွေးချယ်ပါ','Password သတ်မှတ်ပြီး လုံခြုံစွာ မှတ်ထားပါ'])+faq([['ရွေးသော အမည်ကို သူတစ်ပါး ယူထားပြီးဖြစ်ပါသည်','အမည်နောက်တွင် ဂဏန်းအချို့ ထည့်ကြည့်ပါ။'],['ဖုန်းနံပါတ် အတည်ပြုခိုင်းပါသည်','ကိုယ်ပိုင်ဖုန်းနံပါတ် ထည့်ပြီး SMS ဖြင့် ရောက်လာသော ကုဒ်ကို ရိုက်ထည့်ပါ။'],['Password သတ်မှတ်၍ မရပါ','အနည်းဆုံး ၈ လုံးဖြင့် စာလုံး၊ ဂဏန်းနှင့် သင်္ကေတ ရောပြီး သတ်မှတ်ပါ။']]),x:ext('Email ဖွင့်ရန်','nw'),n:go('Email ရရှိပြီးပါပြီ','done','dl'),b:1}},
 dl:function(){var i=S.plat=='ios';return {c:tag()+'<h1>TMB Mobile Banking ကို ရယူပါ</h1><p class="sub">တရားဝင်လင့်ခ်မှသာ ရယူပါ။<br><b>'+(i?'app.themountainbank.com':'www.themountainbank.com')+'</b></p>'+seg()+steps(['အပြာရောင် “App ရယူရန်” ကို နှိပ်ပါ','ဖွင့်လာသော စာမျက်နှာ၏ ညွှန်ကြားချက်အတိုင်း ထည့်သွင်းပါ','ဤစာမျက်နှာသို့ ပြန်လာပြီး အစိမ်းရောင်ခလုတ်ကို နှိပ်ပါ'])+faq([['လင့်ခ် မပွင့်ပါ','လင့်ခ်ကို ကူးယူပြီး '+(i?'Safari':'Chrome')+' တွင် ဖွင့်ပါ။',i?'app':'web'],['ဖုန်းတွင် နေရာမလောက်ပါ','မလိုအပ်သော ဓာတ်ပုံ သို့မဟုတ် app အချို့ကို ဖယ်ရှားပါ။'],['ထည့်သွင်းခွင့် မရပါ','ဖုန်း၏ လုံခြုံရေး setting ကို ကိုယ်တိုင်မပြောင်းမီ ဝန်ထမ်းအား ပြသပါ။']]),x:ext('App ရယူရန်','',i?L.app:L.web,!i),n:go('ရယူပြီးပါပြီ','done','tg'),b:1}},
 tg:function(){return {c:tag()+'<h1>Telegram Channel သို့ ဝင်ရောက်ပါ</h1><p class="sub">Channel အမည် <b>@themountainbank</b></p>'+steps(['အပြာရောင် “Telegram ဖွင့်ရန်” ကို နှိပ်ပါ','Channel အမည်ကို စစ်ဆေးပါ','JOIN ကို နှိပ်ပါ'])+faq([['Telegram app မရှိပါ','App Store သို့မဟုတ် Play Store မှ Telegram ကို ထည့်သွင်းပါ။'],['JOIN ခလုတ် မတွေ့ပါ','Channel သို့ ဝင်ရောက်ပြီးဖြစ်နိုင်ပါသည်။ အောက်ခြေတွင် Mute သို့မဟုတ် Unmute ပေါ်နေပါက ဝင်ပြီးဖြစ်ပါသည်။'],['Channel မပွင့်ပါ','လင့်ခ်ကို ကူးယူပြီး Telegram ထဲတွင် ဖွင့်ပါ။','tg']]),x:ext('Telegram ဖွင့်ရန်','tg'),n:go('Join ပြီးပါပြီ','done','confirm'),b:1}},
@@ -340,6 +357,7 @@ document.addEventListener('click',function(e){if(e.target.closest('a.bt.open'))S
  else if(a=='jump'){var id=['q','dl','tg'][+v],i=S.h.indexOf(id);if(i>-1)S.h=S.h.slice(0,i);Snd.back();show(id)}
  else if(a=='plat'){S.plat=v;save();Snd.sw();render()}
  else if(a=='open'){Snd.open(S.s);if(iosDev)location.href=L[v];else window.open(L[v],'_blank','noopener')}
+ else if(a=='mail'){Snd.open('access');openMail(v)}
  else if(a=='copy'){Snd.pip();copy(L[v])}
  else if(a=='help'){Snd.help();sheet('help',v)}
  else if(a=='present'){Snd.stamp();sheet('present')}
@@ -347,7 +365,7 @@ document.addEventListener('click',function(e){if(e.target.closest('a.bt.open'))S
  else if(a=='snd')Snd.toggle();
  else if(a=='reset'){var keep=iosDev?'ios':'android';S=fresh();S.plat=keep;prev=-9;Snd.arrive('home');show('home')}
 });
-document.addEventListener('pointerdown',function(e){Snd.unlock();var t=e.target.closest('.bt,.choice,.st,.help,.seg button,summary,.link,.snd');if(!t||t.disabled)return;var c=t.classList;Snd.tick(c.contains('go')||c.contains('yes')||c.contains('no')?'go':c.contains('back')?'back':c.contains('open')?'open':c.contains('help')?'help':'soft')},true);
+document.addEventListener('pointerdown',function(e){Snd.unlock();var t=e.target.closest('.bt,.choice,.st,.help,.seg button,summary,.link,.snd,.mt');if(!t||t.disabled)return;var c=t.classList;Snd.tick(c.contains('go')||c.contains('yes')||c.contains('no')?'go':c.contains('back')?'back':c.contains('open')||c.contains('mt')?'open':c.contains('help')?'help':'soft')},true);
 document.addEventListener('keydown',function(){Snd.unlock()},true);
 document.addEventListener('toggle',function(e){if(e.target.tagName=='DETAILS')Snd.acc(e.target.open)},true);
 render();
